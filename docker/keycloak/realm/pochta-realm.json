@@ -1,0 +1,52 @@
+{
+  "realm": "pochta",
+  "enabled": true,
+  "registrationAllowed": false,
+  "users": [
+    {
+      "username": "oidcdemo1",
+      "email": "oidcdemo1@mail.local",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Password123",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "oidcdemo2",
+      "email": "oidcdemo2@mail.local",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Password123",
+          "temporary": false
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "pochta-web",
+      "name": "Pochta Web",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "pochta-secret",
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": true,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000"
+      ]
+    }
+  ]
+}

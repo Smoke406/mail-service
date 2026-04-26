@@ -1,0 +1,84 @@
+﻿<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход | Flashdove</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <main class="auth-layout">
+    <section class="card">
+      <header class="card-head">
+        <div class="auth-head-row">
+          <div>
+            <h1>Вход в систему</h1>
+            <p>Flashdove Web Mail</p>
+          </div>
+          <button class="btn mini ghost" id="openLoginSettingsBtn" type="button" title="Настройки входа">⚙</button>
+        </div>
+      </header>
+      <div class="card-body">
+        <form id="loginForm">
+          <input id="username" class="field" placeholder="Логин или email">
+          <input id="password" class="field" type="password" placeholder="Пароль">
+          <label class="check auth-check">
+            <input id="showPassword" type="checkbox">
+            <span>Показать пароль</span>
+          </label>
+          <div class="auth-meta muted" id="activeProviderHint">Режим входа: Автовыбор (LOCAL/LDAP/OIDC)</div>
+          <button class="btn primary" type="submit">Войти</button>
+        </form>
+
+        <div class="link-row muted">
+          Нет аккаунта?
+          <a href="/register.html">Зарегистрироваться</a>
+        </div>
+
+        <div class="demo-box">
+          <strong>Тестовые аккаунты:</strong><br>
+          `demo1` или `demo1@mail.local` / `Password123`<br>
+          `demo2` или `demo2@mail.local` / `Password123`<br>
+          `demo3` или `demo3@mail.local` / `Password123`<br><br>
+          LDAP: `ldapdemo1` / `Password123`<br>
+          OIDC: `oidcdemo1` / `Password123`<br><br>
+          Рекомендуется вход через режим «Автовыбор».
+        </div>
+
+        <div id="msg" class="msg"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="overlay" id="loginSettingsModal" aria-hidden="true">
+    <div class="modal auth-settings-modal">
+      <div class="modal-head">
+        <h3>Настройки входа</h3>
+        <button class="btn mini" id="closeLoginSettingsBtn" type="button">Закрыть</button>
+      </div>
+      <div class="modal-body">
+        <label class="setting-row">
+          <span>Способ входа</span>
+          <select id="settingProvider" class="field">
+            <option value="AUTO">Автовыбор (LOCAL/LDAP/OIDC)</option>
+            <option value="LOCAL">Локальный аккаунт</option>
+            <option value="LDAP">LDAP / AD</option>
+            <option value="OIDC">OAuth2 / OIDC</option>
+          </select>
+        </label>
+        <label class="setting-row">
+          <span>Тема интерфейса</span>
+          <div class="theme-choice-row">
+            <button class="btn ghost" id="setThemeLightBtn" type="button">Светлая</button>
+            <button class="btn ghost" id="setThemeDarkBtn" type="button">Темная</button>
+          </div>
+        </label>
+        <div class="setting-actions">
+          <button class="btn primary" id="saveLoginSettingsBtn" type="button">Сохранить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/js/login.js"></script>
+</body>
+</html>

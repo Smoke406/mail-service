@@ -1,0 +1,54 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: gateway-service
+  codec:
+    max-in-memory-size: ${SPRING_CODEC_MAX_IN_MEMORY_SIZE:50MB}
+  cloud:
+    gateway:
+      routes:
+        - id: auth-service
+          uri: ${AUTH_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/auth/**
+        - id: user-service
+          uri: ${USER_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/users/**
+        - id: mail-service
+          uri: ${MAIL_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/mails/**
+        - id: attachment-service
+          uri: ${ATTACHMENT_SERVICE_URL:http://localhost:8084}
+          predicates:
+            - Path=/api/attachments/**
+        - id: notification-service
+          uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8085}
+          predicates:
+            - Path=/api/notifications/**
+        - id: audit-service
+          uri: ${AUDIT_SERVICE_URL:http://localhost:8086}
+          predicates:
+            - Path=/api/audit/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+app:
+  auth-service-url: ${AUTH_SERVICE_URL:http://localhost:8081}
+  client-config:
+    mail-domain: ${APP_CLIENT_CONFIG_MAIL_DOMAIN:mail.local}
+    display-name: ${APP_CLIENT_CONFIG_DISPLAY_NAME:PochtaDiplom}
+    server-host: ${APP_CLIENT_CONFIG_SERVER_HOST:localhost}
+    imap-port: ${APP_CLIENT_CONFIG_IMAP_PORT:1143}
+    pop3-port: ${APP_CLIENT_CONFIG_POP3_PORT:1110}
+    smtp-port: ${APP_CLIENT_CONFIG_SMTP_PORT:1025}
+    imap-socket-type: ${APP_CLIENT_CONFIG_IMAP_SOCKET_TYPE:STARTTLS}
+    pop3-socket-type: ${APP_CLIENT_CONFIG_POP3_SOCKET_TYPE:STARTTLS}
+    smtp-socket-type: ${APP_CLIENT_CONFIG_SMTP_SOCKET_TYPE:STARTTLS}

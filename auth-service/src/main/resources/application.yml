@@ -1,0 +1,58 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: auth-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/auth_db}
+    username: ${SPRING_DATASOURCE_USERNAME:pochta}
+    password: ${SPRING_DATASOURCE_PASSWORD:pochta}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:super-secret-jwt-key-for-diploma-project-only}
+    expiration-seconds: 3600
+  ldap:
+    url: ${APP_LDAP_URL:ldap://localhost:389}
+    base-dn: ${APP_LDAP_BASE_DN:dc=mail,dc=local}
+    bind-dn: ${APP_LDAP_BIND_DN:cn=admin,dc=mail,dc=local}
+    bind-password: ${APP_LDAP_BIND_PASSWORD:admin}
+    user-search-filter: ${APP_LDAP_USER_SEARCH_FILTER:(|(uid={0})(mail={0}))}
+    bootstrap:
+      enabled: ${APP_LDAP_BOOTSTRAP_ENABLED:true}
+      users: ${APP_LDAP_BOOTSTRAP_USERS:ldapdemo1|ldapdemo1@mail.local|Password123;ldapdemo2|ldapdemo2@mail.local|Password123}
+  oidc:
+    token-url: ${APP_OIDC_TOKEN_URL:http://localhost:8087/realms/pochta/protocol/openid-connect/token}
+    userinfo-url: ${APP_OIDC_USERINFO_URL:http://localhost:8087/realms/pochta/protocol/openid-connect/userinfo}
+    client-id: ${APP_OIDC_CLIENT_ID:pochta-web}
+    client-secret: ${APP_OIDC_CLIENT_SECRET:pochta-secret}
+    bootstrap:
+      enabled: ${APP_OIDC_BOOTSTRAP_ENABLED:false}
+      admin-token-url: ${APP_OIDC_BOOTSTRAP_ADMIN_TOKEN_URL:http://keycloak:8080/realms/master/protocol/openid-connect/token}
+      admin-users-base-url: ${APP_OIDC_BOOTSTRAP_ADMIN_USERS_BASE_URL:http://keycloak:8080/admin/realms/pochta/users}
+      admin-username: ${APP_OIDC_BOOTSTRAP_ADMIN_USERNAME:admin}
+      admin-password: ${APP_OIDC_BOOTSTRAP_ADMIN_PASSWORD:admin}
+      usernames: ${APP_OIDC_BOOTSTRAP_USERNAMES:oidcdemo1,oidcdemo2}
+  saml:
+    enabled: ${APP_SAML_ENABLED:false}
+    trusted-issuer: ${APP_SAML_TRUSTED_ISSUER:}
+    trusted-audience: ${APP_SAML_TRUSTED_AUDIENCE:}
+    clock-skew-seconds: ${APP_SAML_CLOCK_SKEW_SECONDS:120}
+  seed-users:
+    enabled: ${SEED_USERS_ENABLED:true}
+    raw: ${SEED_USERS_RAW:demo1|demo1@mail.local|Password123;demo2|demo2@mail.local|Password123;demo3|demo3@mail.local|Password123}

@@ -1,0 +1,40 @@
+﻿<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flashdove Admin</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <main class="mail-app tb-app">
+    <section class="tb-toolbar app-toolbar">
+      <button class="btn mini" id="backToMailBtn">Вернуться в почту</button>
+      <button class="btn mini" id="refreshAdminBtn">Обновить</button>
+      <label class="tb-search-wrap">
+        <input id="adminSearch" class="search" placeholder="Поиск по аудиту и событиям">
+      </label>
+      <select class="mailbox-picker" id="adminMailboxSelect"></select>
+    </section>
+
+    <section class="tb-layout">
+      <aside class="tb-sidebar pane">
+        <div class="tb-account">Flashdove Admin</div>
+        <div class="tb-tree-group">Разделы</div>
+        <button class="tb-tree-item active" data-admin-box="status"><span>События доставки</span></button>
+        <button class="tb-tree-item" data-admin-box="audit"><span>Аудит действий</span></button>
+      </aside>
+
+      <section class="tb-center pane list-pane" style="grid-column: span 2;">
+        <div class="tb-pane-head">
+          <h2 id="adminListTitle">События доставки</h2>
+          <span class="pill" id="adminListBadge">0</span>
+        </div>
+        <div class="mail-list" id="adminList"></div>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="/js/admin.js"></script>
+</body>
+</html>

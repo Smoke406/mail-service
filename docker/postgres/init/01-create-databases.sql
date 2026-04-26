@@ -1,0 +1,5 @@
+CREATE DATABASE auth_db;
+CREATE DATABASE user_db;
+CREATE DATABASE mail_db;
+CREATE DATABASE attachment_db;
+CREATE DATABASE audit_db;

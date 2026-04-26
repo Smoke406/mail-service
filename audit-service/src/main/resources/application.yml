@@ -1,0 +1,25 @@
+server:
+  port: ${SERVER_PORT:8086}
+
+spring:
+  application:
+    name: audit-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/audit_db}
+    username: ${SPRING_DATASOURCE_USERNAME:pochta}
+    password: ${SPRING_DATASOURCE_PASSWORD:pochta}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:pochta}
+    password: ${SPRING_RABBITMQ_PASSWORD:pochta}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

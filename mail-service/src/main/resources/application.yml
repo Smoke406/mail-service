@@ -1,0 +1,48 @@
+server:
+  port: ${SERVER_PORT:8083}
+
+spring:
+  application:
+    name: mail-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/mail_db}
+    username: ${SPRING_DATASOURCE_USERNAME:pochta}
+    password: ${SPRING_DATASOURCE_PASSWORD:pochta}
+  sql:
+    init:
+      mode: always
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:pochta}
+    password: ${SPRING_RABBITMQ_PASSWORD:pochta}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+mail:
+  outbound:
+    enabled: ${MAIL_OUTBOUND_ENABLED:false}
+    local-domains: ${MAIL_OUTBOUND_LOCAL_DOMAINS:mail.local,localhost}
+    from-override: ${MAIL_OUTBOUND_FROM_OVERRIDE:}
+    smtp:
+      host: ${MAIL_OUTBOUND_SMTP_HOST:}
+      port: ${MAIL_OUTBOUND_SMTP_PORT:587}
+      auth: ${MAIL_OUTBOUND_SMTP_AUTH:true}
+      username: ${MAIL_OUTBOUND_SMTP_USERNAME:}
+      password: ${MAIL_OUTBOUND_SMTP_PASSWORD:}
+      starttls: ${MAIL_OUTBOUND_SMTP_STARTTLS:true}
+      starttls-required: ${MAIL_OUTBOUND_SMTP_STARTTLS_REQUIRED:false}
+      ssl: ${MAIL_OUTBOUND_SMTP_SSL:false}
+      allow-insecure-tls: ${MAIL_OUTBOUND_SMTP_ALLOW_INSECURE_TLS:false}
+      connection-timeout-ms: ${MAIL_OUTBOUND_SMTP_CONNECTION_TIMEOUT_MS:30000}
+      read-timeout-ms: ${MAIL_OUTBOUND_SMTP_READ_TIMEOUT_MS:60000}
+      write-timeout-ms: ${MAIL_OUTBOUND_SMTP_WRITE_TIMEOUT_MS:60000}
+      debug: ${MAIL_OUTBOUND_SMTP_DEBUG:false}

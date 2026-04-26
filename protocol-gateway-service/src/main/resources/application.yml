@@ -1,0 +1,27 @@
+server:
+  port: ${SERVER_PORT:8088}
+
+protocol:
+  gateway:
+    bind-host: ${PROTOCOL_BIND_HOST:0.0.0.0}
+    smtp-port: ${PROTOCOL_SMTP_PORT:1025}
+    pop3-port: ${PROTOCOL_POP3_PORT:1110}
+    imap-port: ${PROTOCOL_IMAP_PORT:1143}
+    lmtp-port: ${PROTOCOL_LMTP_PORT:1124}
+    smtp-tls-port: ${PROTOCOL_SMTP_TLS_PORT:1465}
+    pop3-tls-port: ${PROTOCOL_POP3_TLS_PORT:0}
+    imap-tls-port: ${PROTOCOL_IMAP_TLS_PORT:0}
+    lmtp-tls-port: ${PROTOCOL_LMTP_TLS_PORT:0}
+    starttls-enabled: ${PROTOCOL_STARTTLS_ENABLED:false}
+    implicit-tls-enabled: ${PROTOCOL_IMPLICIT_TLS_ENABLED:false}
+    require-tls-for-auth: ${PROTOCOL_REQUIRE_TLS_FOR_AUTH:false}
+    tls-keystore-path: ${PROTOCOL_TLS_KEYSTORE_PATH:}
+    tls-keystore-password: ${PROTOCOL_TLS_KEYSTORE_PASSWORD:}
+    tls-keystore-type: ${PROTOCOL_TLS_KEYSTORE_TYPE:PKCS12}
+    api-base-url: ${PROTOCOL_API_BASE_URL:http://gateway-service:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

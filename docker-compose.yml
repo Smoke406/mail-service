@@ -1,0 +1,345 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: pochta-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pochta}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pochta}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pochta} -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: pochta-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-pochta}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-pochta}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+  redis:
+    image: redis:7.2
+    container_name: pochta-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+
+  openldap:
+    image: osixia/openldap:1.5.0
+    container_name: pochta-openldap
+    environment:
+      LDAP_ORGANISATION: PochtaDiplom
+      LDAP_DOMAIN: mail.local
+      LDAP_ADMIN_PASSWORD: admin
+      LDAP_CONFIG_PASSWORD: admin
+      LDAP_TLS: "false"
+      LDAP_REMOVE_CONFIG_AFTER_SETUP: "false"
+    ports:
+      - "389:389"
+    volumes:
+      - openldap_data:/var/lib/ldap
+      - openldap_config:/etc/ldap/slapd.d
+      - ./docker/openldap/bootstrap:/container/service/slapd/assets/config/bootstrap/ldif/custom
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: pochta-keycloak
+    command: start-dev --import-realm
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports:
+      - "8087:8080"
+    volumes:
+      - ./docker/keycloak/realm:/opt/keycloak/data/import:ro
+
+  minio:
+    image: minio/minio:RELEASE.2025-01-20T14-49-07Z
+    container_name: pochta-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_NAME: auth-service
+    container_name: auth-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      openldap:
+        condition: service_started
+      keycloak:
+        condition: service_started
+    environment:
+      SERVER_PORT: 8081
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/auth_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-pochta}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-pochta}
+      SPRING_DATA_REDIS_HOST: redis
+      JWT_SECRET: ${JWT_SECRET:-super-secret-jwt-key-for-diploma-project-only}
+      APP_LDAP_URL: ldap://openldap:389
+      APP_LDAP_BASE_DN: dc=mail,dc=local
+      APP_LDAP_BIND_DN: cn=admin,dc=mail,dc=local
+      APP_LDAP_BIND_PASSWORD: admin
+      APP_LDAP_BOOTSTRAP_ENABLED: "true"
+      APP_LDAP_BOOTSTRAP_USERS: ldapdemo1|ldapdemo1@mail.local|Password123;ldapdemo2|ldapdemo2@mail.local|Password123
+      APP_OIDC_TOKEN_URL: http://keycloak:8080/realms/pochta/protocol/openid-connect/token
+      APP_OIDC_USERINFO_URL: http://keycloak:8080/realms/pochta/protocol/openid-connect/userinfo
+      APP_OIDC_CLIENT_ID: pochta-web
+      APP_OIDC_CLIENT_SECRET: pochta-secret
+      APP_OIDC_BOOTSTRAP_ENABLED: "true"
+      APP_OIDC_BOOTSTRAP_ADMIN_TOKEN_URL: http://keycloak:8080/realms/master/protocol/openid-connect/token
+      APP_OIDC_BOOTSTRAP_ADMIN_USERS_BASE_URL: http://keycloak:8080/admin/realms/pochta/users
+      APP_OIDC_BOOTSTRAP_ADMIN_USERNAME: admin
+      APP_OIDC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      APP_OIDC_BOOTSTRAP_USERNAMES: oidcdemo1,oidcdemo2
+    ports:
+      - "8081:8081"
+
+  user-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_NAME: user-service
+    container_name: user-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8082
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/user_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-pochta}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-pochta}
+    ports:
+      - "8082:8082"
+
+  mail-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_NAME: mail-service
+    container_name: mail-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+    environment:
+      SERVER_PORT: 8083
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/mail_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-pochta}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-pochta}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:-pochta}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-pochta}
+      JAVA_TOOL_OPTIONS: ${MAIL_JAVA_TOOL_OPTIONS:--Djava.net.preferIPv4Stack=true -Djava.net.preferIPv6Addresses=false}
+      MAIL_OUTBOUND_ENABLED: ${MAIL_OUTBOUND_ENABLED:-false}
+      MAIL_OUTBOUND_LOCAL_DOMAINS: ${MAIL_OUTBOUND_LOCAL_DOMAINS:-mail.local,localhost}
+      MAIL_OUTBOUND_FROM_OVERRIDE: ${MAIL_OUTBOUND_FROM_OVERRIDE:-}
+      MAIL_OUTBOUND_SMTP_HOST: ${MAIL_OUTBOUND_SMTP_HOST:-}
+      MAIL_OUTBOUND_SMTP_PORT: ${MAIL_OUTBOUND_SMTP_PORT:-587}
+      MAIL_OUTBOUND_SMTP_AUTH: ${MAIL_OUTBOUND_SMTP_AUTH:-true}
+      MAIL_OUTBOUND_SMTP_USERNAME: ${MAIL_OUTBOUND_SMTP_USERNAME:-}
+      MAIL_OUTBOUND_SMTP_PASSWORD: ${MAIL_OUTBOUND_SMTP_PASSWORD:-}
+      MAIL_OUTBOUND_SMTP_STARTTLS: ${MAIL_OUTBOUND_SMTP_STARTTLS:-true}
+      MAIL_OUTBOUND_SMTP_STARTTLS_REQUIRED: ${MAIL_OUTBOUND_SMTP_STARTTLS_REQUIRED:-false}
+      MAIL_OUTBOUND_SMTP_SSL: ${MAIL_OUTBOUND_SMTP_SSL:-false}
+      MAIL_OUTBOUND_SMTP_ALLOW_INSECURE_TLS: ${MAIL_OUTBOUND_SMTP_ALLOW_INSECURE_TLS:-false}
+      MAIL_OUTBOUND_SMTP_CONNECTION_TIMEOUT_MS: ${MAIL_OUTBOUND_SMTP_CONNECTION_TIMEOUT_MS:-30000}
+      MAIL_OUTBOUND_SMTP_READ_TIMEOUT_MS: ${MAIL_OUTBOUND_SMTP_READ_TIMEOUT_MS:-60000}
+      MAIL_OUTBOUND_SMTP_WRITE_TIMEOUT_MS: ${MAIL_OUTBOUND_SMTP_WRITE_TIMEOUT_MS:-60000}
+      MAIL_OUTBOUND_SMTP_DEBUG: ${MAIL_OUTBOUND_SMTP_DEBUG:-false}
+    ports:
+      - "8083:8083"
+
+  attachment-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_NAME: attachment-service
+    container_name: attachment-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    environment:
+      SERVER_PORT: 8084
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/attachment_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-pochta}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-pochta}
+      SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE: ${SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE:-100MB}
+      SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE: ${SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE:-100MB}
+      MINIO_URL: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_BUCKET: attachments
+    ports:
+      - "8084:8084"
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_NAME: notification-service
+    container_name: notification-service
+    depends_on:
+      rabbitmq:
+        condition: service_started
+    environment:
+      SERVER_PORT: 8085
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:-pochta}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-pochta}
+    ports:
+      - "8085:8085"
+
+  audit-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_NAME: audit-service
+    container_name: audit-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+    environment:
+      SERVER_PORT: 8086
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/audit_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-pochta}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-pochta}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:-pochta}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-pochta}
+    ports:
+      - "8086:8086"
+
+  protocol-gateway-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_NAME: protocol-gateway-service
+    container_name: protocol-gateway-service
+    depends_on:
+      - gateway-service
+    environment:
+      SERVER_PORT: 8088
+      PROTOCOL_BIND_HOST: 0.0.0.0
+      PROTOCOL_SMTP_PORT: 1025
+      PROTOCOL_POP3_PORT: 1110
+      PROTOCOL_IMAP_PORT: 1143
+      PROTOCOL_LMTP_PORT: 1124
+      PROTOCOL_SMTP_TLS_PORT: 1465
+      PROTOCOL_POP3_TLS_PORT: 1995
+      PROTOCOL_IMAP_TLS_PORT: 1993
+      PROTOCOL_LMTP_TLS_PORT: 2465
+      PROTOCOL_STARTTLS_ENABLED: "true"
+      PROTOCOL_IMPLICIT_TLS_ENABLED: "true"
+      PROTOCOL_REQUIRE_TLS_FOR_AUTH: "true"
+      PROTOCOL_TLS_KEYSTORE_PATH: /run/secrets/protocol_tls_keystore.p12
+      PROTOCOL_TLS_KEYSTORE_PASSWORD: changeit
+      PROTOCOL_TLS_KEYSTORE_TYPE: PKCS12
+      PROTOCOL_API_BASE_URL: http://gateway-service:8080
+    ports:
+      - "8088:8088"
+      - "1025:1025"
+      - "1110:1110"
+      - "1143:1143"
+      - "1124:1124"
+      - "1465:1465"
+      - "1995:1995"
+      - "1993:1993"
+      - "2465:2465"
+    volumes:
+      - ./docker/protocol_tls_keystore.p12:/run/secrets/protocol_tls_keystore.p12:ro
+
+  gateway-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_NAME: gateway-service
+    container_name: gateway-service
+    depends_on:
+      - auth-service
+      - user-service
+      - mail-service
+      - attachment-service
+      - notification-service
+      - audit-service
+    environment:
+      SERVER_PORT: 8080
+      SPRING_CODEC_MAX_IN_MEMORY_SIZE: ${SPRING_CODEC_MAX_IN_MEMORY_SIZE:-50MB}
+      AUTH_SERVICE_URL: http://auth-service:8081
+      USER_SERVICE_URL: http://user-service:8082
+      MAIL_SERVICE_URL: http://mail-service:8083
+      ATTACHMENT_SERVICE_URL: http://attachment-service:8084
+      NOTIFICATION_SERVICE_URL: http://notification-service:8085
+      AUDIT_SERVICE_URL: http://audit-service:8086
+      APP_CLIENT_CONFIG_MAIL_DOMAIN: mail.local
+      APP_CLIENT_CONFIG_DISPLAY_NAME: PochtaDiplom
+      APP_CLIENT_CONFIG_SERVER_HOST: localhost
+      APP_CLIENT_CONFIG_IMAP_PORT: 1993
+      APP_CLIENT_CONFIG_POP3_PORT: 1995
+      APP_CLIENT_CONFIG_SMTP_PORT: 1465
+      APP_CLIENT_CONFIG_IMAP_SOCKET_TYPE: SSL
+      APP_CLIENT_CONFIG_POP3_SOCKET_TYPE: SSL
+      APP_CLIENT_CONFIG_SMTP_SOCKET_TYPE: SSL
+    ports:
+      - "8080:8080"
+
+  web-ui:
+    image: nginx:1.27-alpine
+    container_name: web-ui
+    depends_on:
+      - gateway-service
+    ports:
+      - "3000:80"
+    volumes:
+      - ./web-ui:/usr/share/nginx/html:ro
+      - ./docker/nginx/web-ui.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  redis_data:
+  minio_data:
+  openldap_data:
+  openldap_config:

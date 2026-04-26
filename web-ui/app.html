@@ -1,0 +1,434 @@
+﻿<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flashdove Mail</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <main class="mail-app tb-app">
+    <section class="tb-toolbar app-toolbar">
+      <button class="btn mini" id="sidebarComposeBtn">Создать</button>
+      <button class="btn mini" id="openComposeBtn">Написать</button>
+      <button class="btn mini" id="refreshBtn">Получить почту</button>
+      <button class="btn mini" id="openSettingsBtn">Настройки</button>
+      <button class="btn mini" id="openAdminPanelBtn">Админ-панель</button>
+      <label class="tb-search-wrap">
+        <input id="search" class="search" placeholder="Поиск">
+      </label>
+      <select class="mailbox-picker" id="mailboxSelect" title="Активный ящик"></select>
+    </section>
+
+    <section class="tb-layout">
+      <aside class="tb-sidebar pane">
+        <div class="tb-account" id="userEmail">mail.local</div>
+
+        <div class="tb-tree-group">Папки</div>
+        <button class="tb-tree-item active" data-box="inbox"><span>Входящие</span><span class="tree-count" id="inboxCount">0</span></button>
+        <button class="tb-tree-item" data-box="outbox"><span>Отправленные</span><span class="tree-count" id="outboxCount">0</span></button>
+        <button class="tb-tree-item" data-box="drafts"><span>Черновики</span><span class="tree-count" id="draftsCount">0</span></button>
+        <button class="tb-tree-item" data-box="spam"><span>Спам</span><span class="tree-count" id="spamCount">0</span></button>
+        <button class="tb-tree-item" data-box="archive"><span>Архив</span><span class="tree-count" id="archiveCount">0</span></button>
+        <button class="tb-tree-item" data-box="favorites"><span>Избранное</span><span class="tree-count" id="favoritesCount">0</span></button>
+        <button class="tb-tree-item" data-box="trash"><span>Корзина</span><span class="tree-count" id="trashCount">0</span></button>
+
+        <div class="tb-tree-group">Локальные папки</div>
+        <div class="local-folder-create">
+          <input id="localFolderName" class="field" placeholder="Новая папка">
+          <button class="btn mini" id="createLocalFolderBtn" type="button">Добавить</button>
+        </div>
+        <div id="localFoldersList" class="local-folders-list"></div>
+
+        <div class="tb-user-card">
+          <div class="avatar" id="userAvatar">?</div>
+          <div class="profile-main">
+            <div class="profile-name" id="userName">Гость</div>
+            <div class="profile-state" id="userState">Не авторизован</div>
+          </div>
+          <button class="btn mini" id="logoutBtn">Выйти</button>
+          <div class="msg" id="mainMsg"></div>
+        </div>
+      </aside>
+
+      <section class="tb-center pane list-pane">
+        <div class="tb-pane-head">
+          <h2 id="listTitle">Входящие</h2>
+          <span class="pill" id="listBadge">0</span>
+        </div>
+        <div class="tb-list-columns">
+          <span>Тема</span>
+          <span>Корреспондент</span>
+          <span>Дата</span>
+        </div>
+        <div class="mail-list" id="list"></div>
+      </section>
+
+      <section class="tb-reader pane read-pane">
+        <div class="tb-pane-head">
+          <h2 id="readerTitle">Просмотр сообщения</h2>
+          <span class="tag" id="boxTag">INBOX</span>
+        </div>
+        <div class="tb-message-actions">
+          <button class="btn mini" id="replyBtn">Ответить</button>
+          <button class="btn mini" id="replyAllBtn">Ответить всем</button>
+          <button class="btn mini" id="forwardBtn">Переслать</button>
+          <button class="btn mini" id="starBtn">В избранное</button>
+          <button class="btn mini" id="markUnreadBtn">Не прочитано</button>
+          <button class="btn mini" id="moveToArchiveBtn">В архив</button>
+          <button class="btn mini" id="moveToTrashBtn">В корзину</button>
+          <button class="btn mini" id="deleteForeverBtn">Удалить навсегда</button>
+        </div>
+        <article class="reader" id="reader">
+          <div class="empty">Выберите письмо в списке слева.</div>
+        </article>
+      </section>
+    </section>
+  </main>
+
+  <div class="overlay" id="composeModal" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Новое письмо</h3>
+        <button class="btn mini" id="closeComposeBtn">Закрыть</button>
+      </div>
+      <div class="modal-body">
+        <input id="to" class="field" placeholder="Кому (email или логин ящика)">
+        <input id="subject" class="field" placeholder="Тема">
+        <div class="compose-options">
+          <label>
+            <span>Приоритет</span>
+            <select id="priority" class="field">
+              <option value="LOW">Низкий</option>
+              <option value="NORMAL" selected>Обычный</option>
+              <option value="HIGH">Высокий</option>
+              <option value="URGENT">Срочный</option>
+            </select>
+          </label>
+          <label class="check">
+            <input id="readReceiptRequested" type="checkbox">
+            <span>Запросить уведомление о прочтении</span>
+          </label>
+          <label class="check">
+            <input id="replyRequired" type="checkbox">
+            <span>Требуется ответ</span>
+          </label>
+          <label class="check">
+            <input id="pgpSignRequested" type="checkbox">
+            <span>Подписать (OpenPGP)</span>
+          </label>
+          <label class="check">
+            <input id="pgpEncryptRequested" type="checkbox">
+            <span>Зашифровать (OpenPGP)</span>
+          </label>
+        </div>
+        <input id="files" class="field" type="file" multiple>
+        <div id="composeAttachments" class="attach-list"></div>
+        <textarea id="body" class="field area" placeholder="Текст письма"></textarea>
+        <div class="setting-actions">
+          <button class="btn ghost" id="saveDraftBtn">Сохранить черновик</button>
+          <button class="btn primary" id="sendBtn">Отправить</button>
+        </div>
+        <div class="msg" id="composeMsg"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="settingsModal" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Настройки клиента</h3>
+        <button class="btn mini" id="closeSettingsBtn">Закрыть</button>
+      </div>
+      <div class="modal-body settings-layout">
+        <section class="settings-section">
+          <h4>Внешний вид и поведение</h4>
+          <div class="settings-grid two">
+            <label class="setting-row">
+              <span>Тема</span>
+              <div class="theme-choice-row">
+                <button class="btn ghost" id="setAppThemeLightBtn" type="button">Светлая</button>
+                <button class="btn ghost" id="setAppThemeDarkBtn" type="button">Темная</button>
+              </div>
+              <select id="settingTheme" class="field" style="display:none">
+                <option value="light">Светлая</option>
+                <option value="dark">Темная</option>
+              </select>
+            </label>
+            <label class="setting-row">
+              <span>Плотность списка</span>
+              <select id="settingDensity" class="field">
+                <option value="comfortable">Обычная</option>
+                <option value="compact">Компактная</option>
+              </select>
+            </label>
+            <label class="setting-row">
+              <span>Строк превью</span>
+              <select id="settingPreviewLines" class="field">
+                <option value="1">1 строка</option>
+                <option value="2">2 строки</option>
+              </select>
+            </label>
+            <label class="setting-row">
+              <span>Автообновление</span>
+              <select id="settingAutoRefresh" class="field">
+                <option value="0">Выключено</option>
+                <option value="15">Каждые 15 сек</option>
+                <option value="30">Каждые 30 сек</option>
+                <option value="60">Каждые 60 сек</option>
+              </select>
+            </label>
+            <label class="setting-row full">
+              <span>Подпись</span>
+              <textarea id="settingSignature" class="field area setting-signature" placeholder="С уважением,&#10;Имя Фамилия"></textarea>
+            </label>
+          </div>
+          <div class="setting-actions">
+            <button class="btn ghost" id="resetSettingsBtn">Сбросить</button>
+            <button class="btn primary" id="saveSettingsBtn">Сохранить</button>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h4>Доступ к почтовым ящикам</h4>
+          <div class="setting-row full">
+            <span>Доступные общие ящики</span>
+            <div id="delegatedMailboxes" class="attach-list">Нет делегированных ящиков</div>
+          </div>
+          <div class="setting-row full">
+            <span>Управление доступом к текущему ящику</span>
+            <div class="access-grid">
+              <input id="accessGrantee" class="field" placeholder="Кому выдать доступ (email)">
+              <select id="accessRole" class="field">
+                <option value="CUSTOM" selected>Роль: CUSTOM (вручную)</option>
+                <option value="VIEWER">Роль: VIEWER (чтение)</option>
+                <option value="SENDER">Роль: SENDER (чтение+отправка)</option>
+                <option value="MANAGER">Роль: MANAGER (админ)</option>
+              </select>
+              <select id="accessCanRead" class="field">
+                <option value="true" selected>Чтение: да</option>
+                <option value="false">Чтение: нет</option>
+              </select>
+              <select id="accessCanSend" class="field">
+                <option value="true">Отправка: да</option>
+                <option value="false" selected>Отправка: нет</option>
+              </select>
+              <select id="accessCanAdmin" class="field">
+                <option value="true">Администрирование: да</option>
+                <option value="false" selected>Администрирование: нет</option>
+              </select>
+              <input id="accessQuotaMessages" class="field" type="number" min="0" placeholder="Квота сообщений (пусто = без лимита)">
+              <input id="accessQuotaBytesMb" class="field" type="number" min="0" placeholder="Квота объема, МБ (пусто = без лимита)">
+              <div class="inline-actions">
+                <button class="btn ghost" id="grantAccessBtn">Выдать/обновить доступ</button>
+                <button class="btn ghost" id="revokeAccessBtn">Отозвать доступ</button>
+                <button class="btn ghost" id="refreshAccessBtn">Обновить список</button>
+              </div>
+            </div>
+            <div id="ownedMailboxAccessList" class="attach-list">Нет выданных доступов</div>
+          </div>
+          <div class="setting-row full">
+            <span>Квота текущего ящика</span>
+            <div class="access-grid">
+              <input id="mailboxQuotaMessages" class="field" type="number" min="0" placeholder="Лимит сообщений (пусто = без лимита)">
+              <input id="mailboxQuotaBytesMb" class="field" type="number" min="0" placeholder="Лимит объема МБ (пусто = без лимита)">
+              <div class="inline-actions">
+                <button class="btn ghost" id="saveMailboxQuotaBtn">Сохранить квоту</button>
+                <button class="btn ghost" id="refreshMailboxQuotaBtn">Обновить квоту</button>
+              </div>
+            </div>
+            <div id="mailboxQuotaInfo" class="attach-list">Квота не загружена</div>
+            <div class="access-grid" style="margin-top:8px;">
+              <input id="retentionArchiveDays" class="field" type="number" min="1" placeholder="Archive after days (пусто = off)">
+              <input id="retentionPurgeDays" class="field" type="number" min="1" placeholder="Purge after days (пусто = off)">
+              <div class="inline-actions">
+                <button class="btn ghost" id="saveRetentionPolicyBtn">Сохранить retention</button>
+                <button class="btn ghost" id="refreshRetentionPolicyBtn">Обновить retention</button>
+                <button class="btn ghost" id="dryRunRetentionPolicyBtn">Dry-run retention</button>
+              </div>
+            </div>
+            <div id="retentionPolicyInfo" class="attach-list">Retention policy не загружена</div>
+            <div id="retentionDryRunLog" class="attach-list">Dry-run журнал пуст</div>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h4>RBAC-группы</h4>
+          <div class="setting-row full">
+            <span>RBAC-группы текущего ящика</span>
+            <div class="access-grid">
+              <input id="rbacGroupName" class="field" placeholder="Название группы (например: operators)">
+              <select id="rbacGroupRole" class="field">
+                <option value="CUSTOM" selected>Роль группы: CUSTOM</option>
+                <option value="VIEWER">Роль группы: VIEWER</option>
+                <option value="SENDER">Роль группы: SENDER</option>
+                <option value="MANAGER">Роль группы: MANAGER</option>
+              </select>
+              <select id="rbacGroupCanRead" class="field">
+                <option value="true" selected>Чтение: да</option>
+                <option value="false">Чтение: нет</option>
+              </select>
+              <select id="rbacGroupCanSend" class="field">
+                <option value="true">Отправка: да</option>
+                <option value="false" selected>Отправка: нет</option>
+              </select>
+              <select id="rbacGroupCanAdmin" class="field">
+                <option value="true">Администрирование: да</option>
+                <option value="false" selected>Администрирование: нет</option>
+              </select>
+              <input id="rbacGroupMember" class="field" placeholder="Участник группы (email)">
+              <div class="inline-actions">
+                <button class="btn ghost" id="saveRbacGroupBtn">Создать/обновить группу</button>
+                <button class="btn ghost" id="deleteRbacGroupBtn">Удалить группу</button>
+                <button class="btn ghost" id="addRbacGroupMemberBtn">Добавить участника</button>
+                <button class="btn ghost" id="removeRbacGroupMemberBtn">Удалить участника</button>
+                <button class="btn ghost" id="refreshRbacGroupsBtn">Обновить группы</button>
+              </div>
+            </div>
+            <div id="rbacGroupsList" class="attach-list">Группы не настроены</div>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h4>Роботы</h4>
+          <div class="setting-row full">
+            <span>Автоматизация текущего ящика</span>
+            <div class="access-grid">
+              <select id="robotSpamFilterEnabled" class="field">
+                <option value="true" selected>Антиспам: включен</option>
+                <option value="false">Антиспам: выключен</option>
+              </select>
+              <select id="robotAutoReplyEnabled" class="field">
+                <option value="false" selected>Автоответ: выключен</option>
+                <option value="true">Автоответ: включен</option>
+              </select>
+              <textarea id="robotAutoReplyText" class="field area" placeholder="Текст автоответа"></textarea>
+              <select id="robotFolderRulesEnabled" class="field">
+                <option value="false" selected>Сортировка по папкам: выключена</option>
+                <option value="true">Сортировка по папкам: включена</option>
+              </select>
+              <textarea id="robotFolderRulesJson" class="field area" placeholder='JSON правил папок: [{"folder":"finance","keywords":"счет,акт,invoice"}]'></textarea>
+              <select id="robotPriorityRulesEnabled" class="field">
+                <option value="false" selected>Автоприоритет: выключен</option>
+                <option value="true">Автоприоритет: включен</option>
+              </select>
+              <textarea id="robotPriorityRulesJson" class="field area" placeholder='JSON правил приоритета: [{"priority":"HIGH","keywords":"срочно,urgent"}]'></textarea>
+              <div class="inline-actions">
+                <button class="btn ghost" id="saveRobotSettingsBtn">Сохранить роботов</button>
+                <button class="btn ghost" id="refreshRobotSettingsBtn">Обновить роботов</button>
+              </div>
+            </div>
+            <div id="robotSettingsResult" class="msg"></div>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h4>Миграция</h4>
+          <div class="setting-row full">
+            <span>Миграция между ящиками</span>
+            <div class="access-grid">
+              <input id="migrationSource" class="field" placeholder="Источник (email ящика)">
+              <input id="migrationTarget" class="field" placeholder="Целевой ящик (email)">
+              <button class="btn ghost" id="migrateMailboxBtn">Запустить миграцию</button>
+            </div>
+            <div id="migrationResult" class="msg"></div>
+          </div>
+          <div class="setting-row full">
+            <span>Внешняя IMAP-миграция (мастер)</span>
+            <div class="access-grid">
+              <input id="imapSourceHost" class="field" placeholder="IMAP host (например: imap.example.com)">
+              <input id="imapSourcePort" class="field" type="number" min="1" max="65535" placeholder="Порт (например: 993)">
+              <select id="imapUseTls" class="field">
+                <option value="true" selected>TLS: да</option>
+                <option value="false">TLS: нет (STARTTLS)</option>
+              </select>
+              <select id="imapAllowInsecureTls" class="field">
+                <option value="false" selected>Strict TLS</option>
+                <option value="true">Разрешить self-signed (dev)</option>
+              </select>
+              <input id="imapSourceUser" class="field" placeholder="Логин IMAP">
+              <input id="imapSourcePassword" class="field" type="password" placeholder="Пароль IMAP">
+              <input id="imapSourceFolder" class="field" placeholder="Папка (по умолчанию INBOX)">
+              <input id="imapSourceLimit" class="field" type="number" min="1" max="5000" placeholder="Лимит писем (по умолчанию 200)">
+              <div class="inline-actions">
+                <button class="btn ghost" id="startImapMigrationBtn">Запустить IMAP-миграцию (async)</button>
+                <button class="btn ghost" id="checkImapMigrationBtn">Проверить статус</button>
+              </div>
+            </div>
+            <div id="imapMigrationResult" class="msg"></div>
+          </div>
+          <div class="setting-row full">
+            <span>IMAP-to-IMAP миграция (внешний -> внешний, async)</span>
+            <div class="access-grid">
+              <input id="imap2SourceHost" class="field" placeholder="Source IMAP host">
+              <input id="imap2SourcePort" class="field" type="number" min="1" max="65535" placeholder="Source порт (например: 993)">
+              <select id="imap2SourceTls" class="field">
+                <option value="true" selected>Source TLS: да</option>
+                <option value="false">Source TLS: нет</option>
+              </select>
+              <select id="imap2SourceInsecureTls" class="field">
+                <option value="false" selected>Source strict TLS</option>
+                <option value="true">Source self-signed (dev)</option>
+              </select>
+              <input id="imap2SourceUser" class="field" placeholder="Source логин">
+              <input id="imap2SourcePassword" class="field" type="password" placeholder="Source пароль">
+              <input id="imap2SourceFolder" class="field" placeholder="Source папка (по умолчанию INBOX)">
+              <input id="imap2TargetHost" class="field" placeholder="Target IMAP host">
+              <input id="imap2TargetPort" class="field" type="number" min="1" max="65535" placeholder="Target порт (например: 993)">
+              <select id="imap2TargetTls" class="field">
+                <option value="true" selected>Target TLS: да</option>
+                <option value="false">Target TLS: нет</option>
+              </select>
+              <select id="imap2TargetInsecureTls" class="field">
+                <option value="false" selected>Target strict TLS</option>
+                <option value="true">Target self-signed (dev)</option>
+              </select>
+              <input id="imap2TargetUser" class="field" placeholder="Target логин">
+              <input id="imap2TargetPassword" class="field" type="password" placeholder="Target пароль">
+              <input id="imap2TargetFolder" class="field" placeholder="Target папка (INBOX/Drafts)">
+              <input id="imap2Limit" class="field" type="number" min="1" max="5000" placeholder="Лимит писем (по умолчанию 500)">
+              <div class="inline-actions">
+                <button class="btn ghost" id="startImap2MigrationBtn">Запустить IMAP-to-IMAP (async)</button>
+                <button class="btn ghost" id="checkImap2MigrationBtn">Проверить статус</button>
+              </div>
+            </div>
+            <div id="imap2MigrationResult" class="msg"></div>
+          </div>
+          <div class="setting-row full">
+            <span>Linked external accounts (unified inbox)</span>
+            <div class="access-grid">
+              <input id="linkedAccountId" class="field" type="number" min="1" placeholder="ID linked-аккаунта (пусто = новый)">
+              <input id="linkedSourceHost" class="field" placeholder="IMAP host linked-аккаунта">
+              <input id="linkedSourcePort" class="field" type="number" min="1" max="65535" placeholder="Порт (например: 993)">
+              <select id="linkedUseTls" class="field">
+                <option value="true" selected>TLS: да</option>
+                <option value="false">TLS: нет</option>
+              </select>
+              <select id="linkedAllowInsecureTls" class="field">
+                <option value="false" selected>Strict TLS</option>
+                <option value="true">Разрешить self-signed (dev)</option>
+              </select>
+              <input id="linkedUsername" class="field" placeholder="IMAP логин">
+              <input id="linkedPassword" class="field" type="password" placeholder="IMAP пароль">
+              <input id="linkedFolder" class="field" placeholder="Папка (по умолчанию INBOX)">
+              <input id="linkedSyncLimit" class="field" type="number" min="1" max="5000" placeholder="Лимит sync (по умолчанию 200)">
+              <input id="linkedSyncIntervalMinutes" class="field" type="number" min="1" max="1440" placeholder="Интервал sync, мин (по умолчанию 10)">
+              <div class="inline-actions">
+                <button class="btn ghost" id="saveLinkedAccountBtn">Сохранить linked-аккаунт</button>
+                <button class="btn ghost" id="syncLinkedAccountBtn">Синхронизировать сейчас</button>
+                <button class="btn ghost" id="deleteLinkedAccountBtn">Удалить linked-аккаунт</button>
+                <button class="btn ghost" id="refreshLinkedAccountsBtn">Обновить linked-аккаунты</button>
+              </div>
+            </div>
+            <div id="linkedAccountsResult" class="msg"></div>
+            <div id="linkedAccountsList" class="attach-list">Linked-аккаунты не настроены</div>
+          </div>
+        </section>
+        <div class="msg full" id="settingsMsg"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
