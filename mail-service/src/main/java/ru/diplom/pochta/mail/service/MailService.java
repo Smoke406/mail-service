@@ -144,6 +144,7 @@ public class MailService {
     private final ObjectMapper objectMapper;
     private final OpenPgpLiteService openPgpLiteService;
     private final OutboundRelayService outboundRelayService;
+    private final LinkedAccountSecretService linkedAccountSecretService;
 
     public MailService(
             MailMessageRepository mailMessageRepository,
@@ -162,7 +163,8 @@ public class MailService {
             RabbitTemplate rabbitTemplate,
             ObjectMapper objectMapper,
             OpenPgpLiteService openPgpLiteService,
-            OutboundRelayService outboundRelayService
+            OutboundRelayService outboundRelayService,
+            LinkedAccountSecretService linkedAccountSecretService
     ) {
         this.mailMessageRepository = mailMessageRepository;
         this.mailTransportHopRepository = mailTransportHopRepository;
@@ -181,6 +183,7 @@ public class MailService {
         this.objectMapper = objectMapper;
         this.openPgpLiteService = openPgpLiteService;
         this.outboundRelayService = outboundRelayService;
+        this.linkedAccountSecretService = linkedAccountSecretService;
     }
 
     @Transactional
@@ -1006,7 +1009,7 @@ public class MailService {
         account.setUseTls(request.useTls());
         account.setAllowInsecureTls(request.allowInsecureTls());
         account.setUsername(safe(request.username()).trim());
-        account.setPassword(safe(request.password()));
+        account.setPassword(linkedAccountSecretService.encrypt(safe(request.password())));
         account.setSourceFolder(safe(request.folder()).isBlank() ? "INBOX" : safe(request.folder()).trim());
         account.setSyncLimit(request.syncLimit() == null
                 ? LINKED_ACCOUNT_DEFAULT_SYNC_LIMIT
@@ -1457,7 +1460,7 @@ public class MailService {
                     safe(account.getSourceHost()).trim(),
                     account.getSourcePort(),
                     safe(account.getUsername()).trim(),
-                    safe(account.getPassword())
+                    linkedAccountSecretService.decrypt(safe(account.getPassword()))
             );
             String folderName = safe(account.getSourceFolder()).isBlank() ? "INBOX" : safe(account.getSourceFolder()).trim();
             Folder folder = store.getFolder(folderName);

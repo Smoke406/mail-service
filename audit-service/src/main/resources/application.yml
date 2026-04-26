@@ -19,7 +19,15 @@ spring:
     password: ${SPRING_RABBITMQ_PASSWORD:pochta}
 
 management:
+  endpoint:
+    health:
+      show-details: always
   endpoints:
     web:
       exposure:
         include: health,info,metrics
+
+info:
+  app:
+    name: PochtaDiplom Audit Service
+    purpose: audit-trail-events

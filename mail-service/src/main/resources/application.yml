@@ -22,10 +22,22 @@ spring:
     password: ${SPRING_RABBITMQ_PASSWORD:pochta}
 
 management:
+  endpoint:
+    health:
+      show-details: always
   endpoints:
     web:
       exposure:
         include: health,info,metrics
+
+info:
+  app:
+    name: PochtaDiplom Mail Service
+    purpose: mail-storage-routing-shared-mailbox
+
+app:
+  security:
+    linked-account-secret: ${APP_LINKED_ACCOUNT_SECRET:pochta-linked-account-dev-secret}
 
 mail:
   outbound:

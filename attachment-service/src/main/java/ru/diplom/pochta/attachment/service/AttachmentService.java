@@ -19,19 +19,23 @@ public class AttachmentService {
 
     private final MinioClient minioClient;
     private final AttachmentMetadataRepository metadataRepository;
+    private final AttachmentValidationService attachmentValidationService;
     private final String bucket;
 
     public AttachmentService(
             MinioClient minioClient,
             AttachmentMetadataRepository metadataRepository,
+            AttachmentValidationService attachmentValidationService,
             @Value("${app.minio.bucket}") String bucket
     ) {
         this.minioClient = minioClient;
         this.metadataRepository = metadataRepository;
+        this.attachmentValidationService = attachmentValidationService;
         this.bucket = bucket;
     }
 
     public AttachmentResponse upload(String owner, MultipartFile file) throws Exception {
+        attachmentValidationService.validate(owner, file);
         String objectName = UUID.randomUUID() + "-" + file.getOriginalFilename();
         String contentType = file.getContentType() == null ? MediaType.APPLICATION_OCTET_STREAM_VALUE : file.getContentType();
 

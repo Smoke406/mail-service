@@ -21,7 +21,15 @@ protocol:
     api-base-url: ${PROTOCOL_API_BASE_URL:http://gateway-service:8080}
 
 management:
+  endpoint:
+    health:
+      show-details: always
   endpoints:
     web:
       exposure:
         include: health,info,metrics
+
+info:
+  app:
+    name: PochtaDiplom Protocol Gateway Service
+    purpose: smtp-pop3-imap-lmtp-bridge

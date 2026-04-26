@@ -32,6 +32,7 @@ bin/
 
 ### Maven ###
 target/
+.tools/
 
 ### Environment ###
 .env

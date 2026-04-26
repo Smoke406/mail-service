@@ -14,7 +14,15 @@ spring:
     open-in-view: false
 
 management:
+  endpoint:
+    health:
+      show-details: always
   endpoints:
     web:
       exposure:
         include: health,info,metrics
+
+info:
+  app:
+    name: PochtaDiplom User Service
+    purpose: user-profile-directory

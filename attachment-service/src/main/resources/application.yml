@@ -18,12 +18,23 @@ spring:
       max-request-size: ${SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE:100MB}
 
 management:
+  endpoint:
+    health:
+      show-details: always
   endpoints:
     web:
       exposure:
         include: health,info,metrics
 
+info:
+  app:
+    name: PochtaDiplom Attachment Service
+    purpose: attachment-storage-minio
+
 app:
+  attachments:
+    blocked-extensions: ${APP_ATTACHMENTS_BLOCKED_EXTENSIONS:exe,bat,cmd,com,msi,js,vbs,ps1,sh,scr,pif,jar}
+    max-filename-length: ${APP_ATTACHMENTS_MAX_FILENAME_LENGTH:180}
   minio:
     url: ${MINIO_URL:http://localhost:9000}
     access-key: ${MINIO_ACCESS_KEY:minioadmin}

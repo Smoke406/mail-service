@@ -35,10 +35,18 @@ spring:
             - Path=/api/audit/**
 
 management:
+  endpoint:
+    health:
+      show-details: always
   endpoints:
     web:
       exposure:
         include: health,info,metrics
+
+info:
+  app:
+    name: PochtaDiplom Gateway Service
+    purpose: edge-routing-jwt-validation-client-autoconfig
 
 app:
   auth-service-url: ${AUTH_SERVICE_URL:http://localhost:8081}

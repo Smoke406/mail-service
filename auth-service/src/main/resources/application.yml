@@ -18,10 +18,18 @@ spring:
       port: ${SPRING_DATA_REDIS_PORT:6379}
 
 management:
+  endpoint:
+    health:
+      show-details: always
   endpoints:
     web:
       exposure:
         include: health,info,metrics
+
+info:
+  app:
+    name: PochtaDiplom Auth Service
+    purpose: local-ldap-oidc-saml-auth
 
 app:
   jwt:

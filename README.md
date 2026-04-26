@@ -33,12 +33,47 @@
 docker compose up --build
 ```
 
+Если нужен внешний SMTP relay или linked external IMAP accounts, заранее задайте собственные секреты в `.env`:
+
+```env
+JWT_SECRET=change-me-jwt-secret
+APP_LINKED_ACCOUNT_SECRET=change-me-linked-account-secret
+```
+
 3. Основные URL:
 - Gateway: `http://localhost:8080`
 - Web UI: `http://localhost:3000`
 - RabbitMQ UI: `http://localhost:15672`
 - MinIO Console: `http://localhost:9001`
 - Keycloak: `http://localhost:8087`
+
+4. Локальная проверка тестов без отдельной установки Maven:
+
+```bash
+./mvnw -pl auth-service,mail-service,attachment-service,gateway-service test
+```
+
+## Что стоит проверить перед демонстрацией
+
+1. Все сервисы живы:
+
+```bash
+curl http://localhost:8080/actuator/health
+curl http://localhost:8081/actuator/health
+curl http://localhost:8083/actuator/health
+curl http://localhost:8084/actuator/health
+curl http://localhost:8088/actuator/health
+```
+
+2. Gateway теперь отдает агрегированное состояние downstream-сервисов в `/actuator/health`.
+
+3. Минимальный демонстрационный сценарий:
+- вход через `LOCAL` или `LDAP`/`OIDC`;
+- отправка письма локальному получателю;
+- загрузка вложения;
+- просмотр статусов доставки/прочтения;
+- shared mailbox / ACL или RBAC-группа;
+- IMAP/Thunderbird подключение либо IMAP-import wizard.
 
 ## Отправка на реальную почту (SMTP relay)
 
@@ -162,9 +197,18 @@ docker compose up -d mail-service
 
 - В `web-ui nginx` включен `client_max_body_size 100m`.
 - В `attachment-service` лимиты multipart: `100MB` (configurable через env).
+- Дополнительно в `attachment-service` включена прикладная валидация опасных расширений (`exe`, `bat`, `cmd`, `ps1`, `js` и т.д.) и проверка имени файла.
 - При необходимости можно увеличить:
   - `SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE`
   - `SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE`
+  - `APP_ATTACHMENTS_MAX_FILENAME_LENGTH`
+  - `APP_ATTACHMENTS_BLOCKED_EXTENSIONS`
+
+### Безопасность linked external accounts
+
+- Пароли linked IMAP accounts теперь шифруются на стороне `mail-service` перед сохранением в БД.
+- Ключ задается через `APP_LINKED_ACCOUNT_SECRET`.
+- Для dev-режима есть дефолтное значение, но для демонстрации/боевого стенда лучше явно задать свой секрет в `.env`.
 
 ## Протокольный шлюз
 
@@ -324,6 +368,7 @@ Gateway теперь отдает клиентские профили авток
 - Для защищенных endpoint-ов нужен заголовок:
   - `Authorization: Bearer <accessToken>`
 - В ответе `POST /api/auth/login` токен лежит в поле `accessToken`.
+- SNMP сознательно не реализуется: протокол исключен из scope проекта как не дающий практической ценности для текущей почтовой системы.
 
 ## Автобэкап (Windows Task Scheduler)
 
