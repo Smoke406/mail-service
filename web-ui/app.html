@@ -73,11 +73,7 @@
           <button class="btn mini" id="replyBtn">Ответить</button>
           <button class="btn mini" id="replyAllBtn">Ответить всем</button>
           <button class="btn mini" id="forwardBtn">Переслать</button>
-          <button class="btn mini" id="starBtn">В избранное</button>
-          <button class="btn mini" id="markUnreadBtn">Не прочитано</button>
-          <button class="btn mini" id="moveToArchiveBtn">В архив</button>
-          <button class="btn mini" id="moveToTrashBtn">В корзину</button>
-          <button class="btn mini" id="deleteForeverBtn">Удалить навсегда</button>
+          <button class="btn mini danger-action" id="clearTrashBtn" style="display:none">Очистить корзину</button>
         </div>
         <article class="reader" id="reader">
           <div class="empty">Выберите письмо в списке слева.</div>
@@ -427,6 +423,17 @@
         <div class="msg full" id="settingsMsg"></div>
       </div>
     </div>
+  </div>
+
+  <div class="mail-context-menu" id="mailContextMenu" aria-hidden="true">
+    <button class="mail-context-action" type="button" data-mail-action="reply">Ответить</button>
+    <button class="mail-context-action" type="button" data-mail-action="replyAll">Ответить всем</button>
+    <button class="mail-context-action" type="button" data-mail-action="forward">Переслать</button>
+    <button class="mail-context-action" type="button" data-mail-action="star">В избранное / убрать</button>
+    <button class="mail-context-action" type="button" data-mail-action="unread">Прочитано / не прочитано</button>
+    <button class="mail-context-action" type="button" data-mail-action="archive">В архив</button>
+    <button class="mail-context-action" type="button" data-mail-action="trash">В корзину</button>
+    <button class="mail-context-action danger-action" type="button" data-mail-action="deleteForever">Удалить навсегда</button>
   </div>
 
   <script type="module" src="/js/app.js"></script>

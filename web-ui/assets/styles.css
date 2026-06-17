@@ -70,11 +70,19 @@ body[data-theme="slate"] .btn {
 }
 
 .btn:hover { border-color: var(--line-strong); }
+.btn.ghost {
+  background: var(--surface);
+}
 .btn.primary {
   border-color: color-mix(in oklab, var(--accent) 60%, var(--line));
   background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 78%, #fff), color-mix(in oklab, var(--accent) 90%, #254d87));
   color: #fff;
   font-weight: 600;
+}
+.btn.danger-action {
+  color: #fff;
+  border-color: color-mix(in oklab, var(--danger) 60%, var(--line));
+  background: linear-gradient(180deg, color-mix(in oklab, var(--danger) 76%, #fff), color-mix(in oklab, var(--danger) 92%, #7e2c2c));
 }
 .btn.mini { padding: 5px 9px; font-size: 12px; }
 
@@ -350,6 +358,10 @@ body[data-theme="slate"] .mail-item { background: var(--surface-2); }
   border-color: color-mix(in oklab, var(--accent) 50%, var(--line));
   background: color-mix(in oklab, var(--accent-soft) 72%, #fff);
 }
+.mail-item.context-open {
+  border-color: color-mix(in oklab, var(--accent) 55%, var(--line));
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 38%, transparent);
+}
 body[data-theme="dark"] .mail-item.active,
 body[data-theme="slate"] .mail-item.active {
   background: color-mix(in oklab, var(--accent-soft) 72%, var(--surface));
@@ -495,6 +507,44 @@ body[data-theme="slate"] .mail-item.active {
   font-size: 12px;
 }
 .attach-list .att-item { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+
+.mail-context-menu {
+  position: fixed;
+  z-index: 120;
+  display: none;
+  min-width: 220px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .22);
+  padding: 6px;
+}
+
+.mail-context-menu.open {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mail-context-action {
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.mail-context-action:hover {
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+
+.mail-context-action.danger-action {
+  color: var(--danger);
+}
 
 body[data-density="compact"] .mail-item { padding: 5px 7px; }
 body[data-density="compact"] .mail-item .meta { font-size: 10px; }

@@ -98,6 +98,7 @@ const els = {
   moveToArchiveBtn: document.getElementById("moveToArchiveBtn"),
   moveToTrashBtn: document.getElementById("moveToTrashBtn"),
   deleteForeverBtn: document.getElementById("deleteForeverBtn"),
+  clearTrashBtn: document.getElementById("clearTrashBtn"),
   mailboxSelect: document.getElementById("mailboxSelect"),
   settingsModal: document.getElementById("settingsModal"),
   settingsMsg: document.getElementById("settingsMsg"),
@@ -202,7 +203,8 @@ const els = {
   deleteLinkedAccountBtn: document.getElementById("deleteLinkedAccountBtn"),
   refreshLinkedAccountsBtn: document.getElementById("refreshLinkedAccountsBtn"),
   linkedAccountsResult: document.getElementById("linkedAccountsResult"),
-  linkedAccountsList: document.getElementById("linkedAccountsList")
+  linkedAccountsList: document.getElementById("linkedAccountsList"),
+  mailContextMenu: document.getElementById("mailContextMenu")
 };
 
 const escapeHtml = (value) => (value || "")
@@ -756,6 +758,10 @@ function applySettings() {
   document.body.dataset.theme = state.settings.theme;
   document.body.dataset.density = state.settings.density;
   document.body.dataset.previewLines = state.settings.previewLines;
+  if (els.settingTheme) {
+    els.settingTheme.value = state.settings.theme;
+  }
+  updateAppThemeButtons();
   updateThemeToggleLabel();
   restartAutoRefresh();
 }
@@ -787,6 +793,13 @@ function updateAppThemeButtons() {
   els.setAppThemeLightBtn?.classList.toggle("ghost", theme !== THEME_LIGHT);
   els.setAppThemeDarkBtn?.classList.toggle("primary", theme === THEME_DARK);
   els.setAppThemeDarkBtn?.classList.toggle("ghost", theme !== THEME_DARK);
+}
+
+function previewTheme(theme) {
+  state.settings.theme = normalizeTheme(theme);
+  saveSettings();
+  applySettings();
+  setMessage(els.settingsMsg, `Тема переключена: ${state.settings.theme === THEME_DARK ? "темная" : "светлая"}`, "ok");
 }
 
 function selectedItem() {
@@ -880,9 +893,6 @@ function isMailBox(box) {
 
 function updateReaderActionAvailability(item = null) {
   const canReply = !!item && isMailBox(state.box);
-  const inTrash = state.box === "trash";
-  const starred = !!(item && getMessageMeta(item).starred);
-  const unread = !!(item && isMessageUnread(item));
   [els.replyBtn, els.replyAllBtn, els.forwardBtn].forEach((button) => {
     if (!button) return;
     button.disabled = !canReply;
@@ -890,22 +900,8 @@ function updateReaderActionAvailability(item = null) {
     button.style.opacity = canReply ? "1" : ".45";
     button.style.pointerEvents = canReply ? "auto" : "none";
   });
-  if (els.starBtn) {
-    els.starBtn.disabled = !item;
-    els.starBtn.textContent = starred ? "Убрать звезду" : "В избранное";
-  }
-  if (els.markUnreadBtn) {
-    els.markUnreadBtn.disabled = !item;
-    els.markUnreadBtn.textContent = unread ? "Отметить прочитанным" : "Не прочитано";
-  }
-  if (els.moveToArchiveBtn) {
-    els.moveToArchiveBtn.disabled = !item;
-  }
-  if (els.moveToTrashBtn) {
-    els.moveToTrashBtn.disabled = !item || inTrash;
-  }
-  if (els.deleteForeverBtn) {
-    els.deleteForeverBtn.disabled = !item || !inTrash;
+  if (els.clearTrashBtn) {
+    els.clearTrashBtn.style.display = state.box === "trash" ? "inline-flex" : "none";
   }
 }
 
@@ -1052,6 +1048,7 @@ function renderList() {
     ? state.items.filter((item) => JSON.stringify(item).toLowerCase().includes(query))
     : state.items;
 
+  closeMailContextMenu();
   els.list.innerHTML = "";
   if (!visible.length) {
     els.list.innerHTML = '<div class="empty">Ничего не найдено</div>';
@@ -1075,12 +1072,21 @@ function renderList() {
 
     const row = document.createElement("article");
     row.className = `mail-item${state.selectedId === item.id ? " active" : ""}${unreadClass}`;
+    row.dataset.messageId = String(item.id ?? "");
     row.innerHTML = `<div class="meta">${escapeHtml(line)}${escapeHtml(mailboxTag)} | ${escapeHtml(created)}</div><div class="subject">${escapeHtml(starLabel)}${escapeHtml(subject)}</div><div class="preview">${escapeHtml(preview)}</div>`;
     row.onclick = () => {
       state.selectedId = item.id;
       renderList();
       renderReader(item);
     };
+    row.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      state.selectedId = item.id;
+      els.list.querySelectorAll(".mail-item.active").forEach((node) => node.classList.remove("active"));
+      row.classList.add("active");
+      renderReader(item);
+      openMailContextMenu(event, row);
+    });
     els.list.appendChild(row);
   });
 
@@ -1273,6 +1279,7 @@ async function loadCurrentBox() {
     }));
 
     updateCounters();
+    updateReaderActionAvailability(selectedItem());
     renderList();
     if (!els.mainMsg.textContent.includes("недоступна")) {
       setMessage(els.mainMsg, "Данные обновлены", "ok");
@@ -1286,6 +1293,7 @@ async function loadCurrentBox() {
     state.items = [];
     state.boxCounts = {};
     updateCounters();
+    updateReaderActionAvailability(null);
     renderList();
     setMessage(els.mainMsg, error.message, "error");
     els.reader.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
@@ -1527,6 +1535,76 @@ function deleteSelectedForever() {
     loadCurrentBox();
   } catch (error) {
     setMessage(els.mainMsg, error.message, "error");
+  }
+}
+
+function clearTrashMessages() {
+  try {
+    const trashItems = state.items.filter((item) => effectiveFolderForItem(item) === "trash");
+    if (!trashItems.length) {
+      setMessage(els.mainMsg, "Корзина уже пуста", "ok");
+      return;
+    }
+    trashItems.forEach((item) => {
+      setMessageMeta(item, { deleted: true, starred: false, forceUnread: false });
+    });
+    state.selectedId = null;
+    setMessage(els.mainMsg, `Корзина очищена: ${trashItems.length} писем`, "ok");
+    loadCurrentBox();
+  } catch (error) {
+    setMessage(els.mainMsg, error.message, "error");
+  }
+}
+
+function openMailContextMenu(event, row) {
+  if (!els.mailContextMenu) return;
+  closeMailContextMenu();
+  row.classList.add("context-open");
+  els.mailContextMenu.classList.add("open");
+  els.mailContextMenu.setAttribute("aria-hidden", "false");
+  const menuRect = { width: 220, height: 280 };
+  const left = Math.max(8, Math.min(event.clientX, window.innerWidth - menuRect.width - 8));
+  const top = Math.max(8, Math.min(event.clientY, window.innerHeight - menuRect.height - 8));
+  els.mailContextMenu.style.left = `${left}px`;
+  els.mailContextMenu.style.top = `${top}px`;
+}
+
+function closeMailContextMenu() {
+  document.querySelectorAll(".mail-item.context-open").forEach((node) => node.classList.remove("context-open"));
+  if (!els.mailContextMenu) return;
+  els.mailContextMenu.classList.remove("open");
+  els.mailContextMenu.setAttribute("aria-hidden", "true");
+}
+
+function executeContextMenuAction(action) {
+  closeMailContextMenu();
+  switch (action) {
+    case "reply":
+      prepareReply("reply");
+      break;
+    case "replyAll":
+      prepareReply("replyAll");
+      break;
+    case "forward":
+      prepareReply("forward");
+      break;
+    case "star":
+      toggleSelectedStar();
+      break;
+    case "unread":
+      toggleSelectedUnread();
+      break;
+    case "archive":
+      moveSelectedToFolder("archive");
+      break;
+    case "trash":
+      moveSelectedToFolder("trash");
+      break;
+    case "deleteForever":
+      deleteSelectedForever();
+      break;
+    default:
+      break;
   }
 }
 
@@ -2187,31 +2265,17 @@ document.getElementById("saveSettingsBtn").onclick = persistSettingsFromForm;
 document.getElementById("resetSettingsBtn").onclick = resetSettingsToDefaults;
 if (els.setAppThemeLightBtn && els.setAppThemeDarkBtn) {
   els.setAppThemeLightBtn.onclick = () => {
-    els.settingTheme.value = THEME_LIGHT;
-    updateAppThemeButtons();
+    previewTheme(THEME_LIGHT);
   };
   els.setAppThemeDarkBtn.onclick = () => {
-    els.settingTheme.value = THEME_DARK;
-    updateAppThemeButtons();
+    previewTheme(THEME_DARK);
   };
 }
 els.replyBtn.onclick = () => prepareReply("reply");
 els.replyAllBtn.onclick = () => prepareReply("replyAll");
 els.forwardBtn.onclick = () => prepareReply("forward");
-if (els.starBtn) {
-  els.starBtn.onclick = () => toggleSelectedStar();
-}
-if (els.markUnreadBtn) {
-  els.markUnreadBtn.onclick = () => toggleSelectedUnread();
-}
-if (els.moveToArchiveBtn) {
-  els.moveToArchiveBtn.onclick = () => moveSelectedToFolder("archive");
-}
-if (els.moveToTrashBtn) {
-  els.moveToTrashBtn.onclick = () => moveSelectedToFolder("trash");
-}
-if (els.deleteForeverBtn) {
-  els.deleteForeverBtn.onclick = () => deleteSelectedForever();
+if (els.clearTrashBtn) {
+  els.clearTrashBtn.onclick = () => clearTrashMessages();
 }
 els.grantAccessBtn.onclick = async () => {
   try {
@@ -2447,6 +2511,19 @@ els.files.addEventListener("change", async () => {
 });
 
 els.search.oninput = renderList;
+document.addEventListener("click", (event) => {
+  if (!els.mailContextMenu?.classList.contains("open")) return;
+  if (els.mailContextMenu.contains(event.target)) return;
+  closeMailContextMenu();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    closeMailContextMenu();
+  }
+});
+els.mailContextMenu?.querySelectorAll("[data-mail-action]").forEach((button) => {
+  button.addEventListener("click", () => executeContextMenuAction(button.dataset.mailAction));
+});
 els.composeModal.addEventListener("click", (event) => {
   if (event.target === els.composeModal) {
     closeCompose();
